@@ -1,6 +1,6 @@
 # Slash Commands
 
-SquishyBot has 3 slash commands and 1 right-click context menu. All responses are ephemeral.
+SquishyBot has 4 slash commands and 1 right-click context menu. All responses are ephemeral.
 
 ## /squishy
 
@@ -35,6 +35,22 @@ Select menu options:
 - 📥 Pending approvals — view pending staff requests
 - 🔧 Run reconciler — repair channels and rebuild DB state
 - 🔁 Restart instructions — terminal commands for VPS management
+
+
+## /report
+
+**Who:** Everyone  
+**What:** File a bug or feature request that gets reviewed by the bot owner before landing on GitHub
+
+Opens a modal: **Title**, **Type** (bug / feature / question), **Description**, optional **Steps to reproduce**.
+
+On submit, the bot DMs `BOT_OWNER_ID` with the full report and **four** review buttons:
+- ✅ **Approve + Notify** — file issue, DM the reporter the URL
+- ✅ **Approve, Silent** — file issue, no DM to reporter
+- ❌ **Reject + Notify** — drop, DM reporter that it was reviewed and not filed
+- ❌ **Reject, Silent** — drop, no DM
+
+Requires `GITHUB_TOKEN` (PAT with Issues: Read & Write) and `GITHUB_REPO` (`owner/name`) env vars; replies with a friendly "not configured" error if missing.
 
 ## Right-click → Manage User
 
