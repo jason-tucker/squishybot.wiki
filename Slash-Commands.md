@@ -39,6 +39,8 @@ Select menu options:
 - 🔧 Run reconciler — repair channels and rebuild DB state
 - 🔁 Restart instructions — terminal commands for VPS management
 
+Every sub-panel reachable from this menu (and the Settings home) has a 🏠 **Back to /sudo** button to return to this view in one click — no need to dismiss and rerun.
+
 ### Settings sub-panel
 
 A nested panel for editing values that would normally come from `.env`, without restarting the bot. Each field shows whether the live value is from env or a DB override; **Reset** on any field clears the override and falls back to env. Persistence: `bot_settings` (key/value overrides) and `sudo_users` (members granted sudo at runtime).
@@ -103,20 +105,24 @@ Self-mode UI; sudo can do this on a member's behalf via right-click → Manage U
 ## /play
 
 **Who:** Everyone
-**What:** Post an LFG ping for a game
+**What:** Post an LFG message + Join button in the game's channel
 
-Required arg: `game` (autocompletes by name or alias). Optional args: `party_size` (1–32), `when`, `platform`, `rank`, `message` (≤ 200 chars; raw mentions stripped), `force` (sudo only — bypass cooldown).
+Args: `game` (required, autocompletes by name or alias) and `force` (sudo only — bypass the cooldown).
 
-Resolves the game from the catalog, posts in its configured channel, and pings its `ping_role_id`. Per-(user, game) cooldown is **30 minutes** (in-memory). Bot will never `@everyone` / `@here` regardless of the user's input — `allowedMentions` whitelists only the host's user ID and the ping role.
+Posts a Components V2 message in the game's configured channel, pings the `ping_role_id`, and includes a **🎮 I want to play!** button. Anyone clicking the button toggles their presence in the player list shown in the message body. The host (the user who ran `/play`) is locked in — to cancel they delete the message themselves.
+
+Per-(user, game) cooldown is **30 minutes** (in-memory). `allowedMentions` whitelists only the host and the ping role, so `@everyone`/`@here` are never resolved regardless of user input.
+
+State is held in-memory keyed by message ID. If the bot restarts, the handler re-derives the player list by parsing the `<@id>` mentions out of the existing message — so existing posts keep working through restarts.
 
 Errors with helpful messages when the game has no channel, the channel is unreachable, or the bot lacks Send Messages.
 
-## Right-click → Manage User
+## Right-click → Manage
 
 **Who:** Sudo users only
-**What:** User management panel
+**What:** User management panel (renamed from "Manage User" in 0.7.x)
 
-Right-click any Discord member → Apps → **Manage User**
+Right-click any Discord member → Apps → **Manage**
 
 Shows: their roles, voice channel, owned auto channel.
 Buttons: **Edit Profile** (opens the same editor as `/sudo → Settings → User Profiles`, target pre-set), **Game Prefs** (opens the same editor as `/games` but in `mode='sudo'` for the targeted member), View Channel Panel (when in voice), Disconnect from Voice (when in voice), View Staff Request History.
