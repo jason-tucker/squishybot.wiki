@@ -111,3 +111,16 @@ Members granted sudo access at runtime, beyond the immutable `SUDO_USER_IDS` env
 | `added_by_discord_id` | text | Sudo user who granted access |
 | `added_at` | timestamp | When access was granted |
 | `note` | text | Optional reason (currently `Added via /sudo Settings panel`) |
+
+## auto_thread_channels
+
+Channels where every non-bot, non-system message gets a public thread. Edited via `/sudo → Settings → Auto Threads`. The set of configured channels is loaded into memory at startup and updated on every add/remove from the panel.
+
+| Column | Type | Description |
+|---|---|---|
+| `channel_id` | text | Discord channel ID — primary key |
+| `guild_id` | text | Discord guild ID |
+| `name_template` | text | Optional template — supports `{author}` and `{content}` placeholders. When null, falls back to `{author} — {content}`. Reserved for future per-channel UI; not editable in the current panel. |
+| `archive_duration` | integer | Optional Discord auto-archive duration in minutes (`60`, `1440`, `4320`, `10080`). When null, defaults to `1440` (24 h). |
+| `added_by_discord_id` | text | Sudo user who added the channel |
+| `added_at` | timestamp | When the channel was added |

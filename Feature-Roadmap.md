@@ -21,7 +21,8 @@ The 0.7.x and 0.8.x lines covered most of the original Phase 5/6 backlog:
 - ✅ **Voice control panel buttons** — Rename, Lock/Unlock, Hosts (single panel listing all members with rank emojis), Templates (Auto / Counter / Comp 5-stack / Tryhard / Chill), Claim, Delete
 - ✅ **Random tech default channel names** — `Sloppy Ethernet` style fallback when no rich-presence game is active
 - ✅ **`/report` flow** — modal → owner DM with Approve/Reject (notify or silent) → GitHub issue
-- ✅ **`/sudo → Settings` panel** — runtime config for sudo users, channels, voice cleanup delay, feature flags. Backed by `bot_settings` (key/value overrides) and `sudo_users` (members granted sudo at runtime). See [Slash Commands](Slash-Commands#sudo) for the full sub-panel reference.
+- ✅ **`/sudo → Settings` panel** — runtime config for sudo users, channels, voice cleanup delay, and the auto-thread channel list. Backed by `bot_settings` (key/value overrides), `sudo_users` (members granted sudo at runtime), and `auto_thread_channels` (the dynamic auto-thread list). See [Slash Commands](Slash-Commands#sudo) for the full sub-panel reference.
+- ✅ **Auto Threads** — channels added under `/sudo → Settings → Auto Threads` get a public thread on every non-bot message. Default thread name `{author} — {first line}` (100-char cap). Backed by `auto_thread_channels`. Requires the `MessageContent` privileged intent. **Shipped as a single dynamic list rather than the per-channel feature flags originally drafted** (clips/food were collapsed into one panel during implementation).
 
 ---
 
@@ -32,47 +33,6 @@ Not features — operational items that unblock everything else.
 - [ ] Verify `AUTO_VOICE_CATEGORY_ID` and `HUB_CHANNEL_IDS` in `.env` are correct for the ITSRI guild — see [issue #3](https://github.com/jason-tucker/squishybot/issues/3)
 - [x] Enable Presence Intent in Discord Developer Portal — [issue #4](https://github.com/jason-tucker/squishybot/issues/4) (resolved)
 - [x] GitHub Actions auto-deploy on push to main — done end-to-end
-
----
-
-## 🟡 Auto-thread on clips channel — Phase 10a
-
-**What it does.** Whenever a non-bot, non-system message is posted in the configured clips channel, SquishyBot creates a public thread on that message named after the author and a slice of the message content. Threads inherit the channel's default auto-archive duration (configurable later). The bot ignores its own messages, system messages, and any message in a thread (so we don't recursively thread inside threads).
-
-**Why now.** Clips are easier to discuss when each one has its own thread; otherwise channel chat fragments across video posts.
-
-**Infrastructure already in place.**
-- `channel.clips` setting (override-able via `/sudo → Settings → Channels`)
-- `feature.clips_auto_thread` boolean toggle (already on the Features sub-panel) — currently has no effect because there's no listener
-- `CLIPS_CHANNEL_ID` env fallback already documented in `.env.example`
-
-**Missing — implementation steps.**
-1. **`src/services/autoThread.ts`** — pure function `shouldAutoThread(message, channelId, featureKey)` that returns false on bot/system/in-thread messages and when the feature flag is off.
-2. **`src/bot/events/messageCreate.ts`** — new event handler. For each `feature.<x>_auto_thread` flag that's on, look up the configured channel via `getSetting('channel.<x>') ?? env.<X>_CHANNEL_ID`. If the message is in that channel, call `message.startThread({ name, autoArchiveDuration })`.
-3. **Thread name generator** — `${authorDisplayName} — ${firstNonEmptyLine.slice(0, 80)}` with a fallback of just `${authorDisplayName} clip` when the message is media-only. Trim trailing whitespace. Discord limits thread names to 100 chars.
-4. **Register handler** in `src/index.ts` alongside the other event registrations.
-5. **Rate-limit guard** — Discord limits thread creation to 50/10min per channel. Catch `DiscordAPIError 429` / `RATE_LIMITED` and log via `logger`; do not retry.
-6. **`MessageContent` intent** — verify it's listed in `client.ts` intents. Without it, `message.content` arrives empty. (`MessageContent` is a privileged intent; enable in the Dev Portal too.)
-7. **Tests / dry run** — flip the flag in dev guild, post a test clip, confirm thread + name; flip off, confirm no thread.
-8. **Docs** — `/help` voice section (mention auto-threading), wiki [Slash Commands](Slash-Commands) under a new "Automatic events" section, CHANGELOG.
-
-**Acceptance criteria.**
-- Toggle `feature.clips_auto_thread` on → next message in `channel.clips` gets a thread within ~1s.
-- Toggle off → no new threads.
-- Bot's own posts don't get threaded (no recursion if the bot ever posts there).
-- Replies inside an existing thread don't trigger nesting.
-
----
-
-## 🟡 Auto-thread on food channel — Phase 10b
-
-Identical to clips, just for the food channel. Implementation is shared — once the clips path lands, this is one extra branch in `messageCreate` keyed off `feature.food_auto_thread` + `channel.food`.
-
-**Steps.**
-1. Land the clips feature first (above).
-2. Add `food` to the channel-flag pair list inside the messageCreate handler.
-3. Confirm `channel.food` setting + `feature.food_auto_thread` flag work end-to-end.
-4. CHANGELOG + wiki.
 
 ---
 
