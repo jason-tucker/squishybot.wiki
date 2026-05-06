@@ -23,6 +23,10 @@ The 0.7.x and 0.8.x lines covered most of the original Phase 5/6 backlog:
 - ✅ **`/report` flow** — modal → owner DM with Approve/Reject (notify or silent) → GitHub issue
 - ✅ **`/sudo → Settings` panel** — runtime config for sudo users, channels, voice cleanup delay, and the auto-thread channel list. Backed by `bot_settings` (key/value overrides), `sudo_users` (members granted sudo at runtime), and `auto_thread_channels` (the dynamic auto-thread list). See [Slash Commands](Slash-Commands#sudo) for the full sub-panel reference.
 - ✅ **Auto Threads** — channels added under `/sudo → Settings → Auto Threads` get a public thread on every non-bot message. Default thread name `{author} — {first line}` (100-char cap). Backed by `auto_thread_channels`. Requires the `MessageContent` privileged intent. **Shipped as a single dynamic list rather than the per-channel feature flags originally drafted** (clips/food were collapsed into one panel during implementation).
+- ✅ **Hub Channels (dynamic)** — `/sudo → Settings → Hub Channels` adds/removes hubs at runtime. `HUB_CHANNEL_IDS` env is now a one-time legacy seed list; the DB is authoritative. Reconciler-driven hub recreation, replacement-hub flow, and `isHubChannel()` are all cache-backed.
+- ✅ **`channel.auto_voice_category` override** — the `AUTO_VOICE_CATEGORY_ID` env value is now overridable from `/sudo → Settings → Voice`. Auto-channel creation, hub registration, and the reconciler all read via `getSetting() ?? env.AUTO_VOICE_CATEGORY_ID`.
+- ✅ **User profile editor** — sudo-side editor under `/sudo → Settings → User Profiles` and via right-click → Manage User → Edit Profile. Self-service via `/profile`. Sudo edits all fields; self mode covers display name, birthday, and opt-out toggles. Every edit logs a `profile-edit` line.
+- ✅ **Birthday pings** — daily scheduler that fires at the configured target hour (default 9). Members opt out via `/profile`. Idempotency via `bot_settings.birthday.last_run_date`. Feb 29 birthdays handled in non-leap years.
 
 ---
 
@@ -33,69 +37,6 @@ Not features — operational items that unblock everything else.
 - [ ] Verify `AUTO_VOICE_CATEGORY_ID` and `HUB_CHANNEL_IDS` in `.env` are correct for the ITSRI guild — see [issue #3](https://github.com/jason-tucker/squishybot/issues/3)
 - [x] Enable Presence Intent in Discord Developer Portal — [issue #4](https://github.com/jason-tucker/squishybot/issues/4) (resolved)
 - [x] GitHub Actions auto-deploy on push to main — done end-to-end
-
----
-
-## 🟡 Birthday pings — Phase 10c
-
-**What it does.** Once a day at a configured time, the bot reads `user_profiles.birthday_month` / `birthday_day`, finds members whose birthday is today (in their timezone, if set), and posts a celebratory message in the configured birthday channel. Birthdays are month/day only — no year stored or shown unless the user explicitly opts in to age display.
-
-**Infrastructure already in place.**
-- `user_profiles` schema has `birthday_month` and `birthday_day` integer columns
-- `channel.birthday` setting exists
-- `BIRTHDAY_CHANNEL_ID` env fallback is documented
-
-**Missing — implementation steps.**
-
-*Step 1 — User-facing input UI.*
-1. Add a birthday section to `/squishy` (or a dedicated `/birthday` command if cleaner) with a modal: month (number 1–12), day (number 1–31), optional timezone (string). Validate via Zod; reject Feb 30 etc.
-2. Add `birthday_year_visible` boolean column to `user_profiles` (drizzle-kit push) for opt-in age display later.
-3. Persist via the `userProfiles` schema. Update the `User Profiles` placeholder in `/sudo → Settings` to show the current count of users with birthdays set.
-
-*Step 2 — Daily scheduler.*
-4. New service `src/services/birthdayScheduler.ts`. On `clientReady`, schedule a `setInterval`-style job that fires once per minute and checks the wall-clock time against a configurable target (default 09:00 server time). Use a "last-run-date" file or DB row (`bot_settings` key `birthday.last_run_date`) to prevent double-firing on restart.
-5. Query: `SELECT user_id FROM user_profiles WHERE birthday_month = $1 AND birthday_day = $2 AND guild_id = $3`.
-6. For each match, format a message: `🎂 Happy birthday, <@${userId}>! 🎉` with random flavor lines (small array of variants).
-7. Post to `getSetting('channel.birthday') ?? env.BIRTHDAY_CHANNEL_ID`.
-
-*Step 3 — Edge cases & opt-out.*
-8. Opt-out flag — add `birthday_pings_enabled` (default true) to `user_profiles`. Skip pings for users who opted out.
-9. February 29 — if today is Feb 29 and the user's birthday is Feb 29, post normally; if today is Feb 28 in non-leap years and the user is Feb 29, decide whether to post early (default: yes, with a note).
-10. Members who left the guild — skip; don't ping IDs that no longer resolve.
-
-*Step 4 — Docs.*
-11. README "Planned Features" → "Features" + add a row to the slash command table for the new birthday command.
-12. Wiki Slash-Commands page + Database-Schema (`birthday_pings_enabled`, `birthday_year_visible` columns).
-13. CHANGELOG.
-
-**Acceptance criteria.**
-- A user can set their birthday via Discord without admin help.
-- On the day of their birthday, a single ping fires in the birthday channel.
-- A user who opted out gets no ping even on their birthday.
-- Bot restart on the day of someone's birthday doesn't double-ping (idempotency check).
-
----
-
-## 🟡 User profile editor — Phase 11
-
-**What it does.** A sudo-facing editor (under `/sudo → Settings → User Profiles`) plus a self-service flow (under `/squishy`) for users to manage their stored profile fields: display name, real name (sudo-only), staff category/department/tier, leadership title, birthday, opt-out toggles.
-
-**Infrastructure already in place.**
-- `user_profiles` schema already has all the fields (`real_name`, `display_name`, `birthday_*`, `staff_category`, `department`, `tier`, `leadership_title`)
-- `/sudo → Settings → User Profiles` placeholder panel (read-only count) is wired
-
-**Missing — implementation steps.**
-1. **Self-service `/profile` command** — modal-based editor for `display_name` and `birthday_*`. Other fields are sudo-only.
-2. **Sudo browse UI** — replace the placeholder panel with: paginated user search (by Discord display name or stored display name), pick a member → form view → editable rows (channel/role pickers where appropriate, modals for free text).
-3. **Auto-create profile rows on first interaction** — when `/squishy`, `/profile`, or any flow first touches a user, upsert a `user_profiles` row keyed by `(guild_id, user_id)`.
-4. **Schema additions** — `birthday_pings_enabled`, `birthday_year_visible` (covered in birthday pings task above; do whichever ships first).
-5. **Cross-feature usage** — pre-fill `display_name` into `/staff request` modal default, and use `display_name` in birthday ping copy when available.
-6. **Audit logging** — every sudo edit writes to a new `audit_logs` table mirroring otterbot's pattern (or reuses if it gets factored out).
-
-**Acceptance criteria.**
-- A user can update their own display name and birthday without sudo.
-- Sudo can view + edit any field on any user, with an audit trail.
-- The User Profiles count on the Settings panel reflects reality.
 
 ---
 

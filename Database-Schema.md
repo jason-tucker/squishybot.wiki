@@ -47,19 +47,22 @@ Registry of managed hub voice channels. Authoritative as of 0.7.x — the `HUB_C
 
 ## user_profiles
 
-Future: staff info, birthdays, display names. Currently defined but not used by active features.
+Bot-side member profile. Sudo edits any field via `/sudo → Settings → User Profiles` or right-click → Manage User → Edit Profile. Members edit their own subset (display name, birthday, opt-outs) via `/profile`. Rows are upserted lazily on first edit. Birthday pings + future per-user behavior (game prefs, staff request pre-fills) read from this table.
 
 | Column | Type | Description |
 |---|---|---|
-| `id` | uuid | |
+| `id` | uuid | Primary key |
 | `guild_id` + `user_id` | text | Unique per user per guild |
-| `real_name` | text | |
-| `display_name` | text | |
-| `birthday_month` / `birthday_day` | integer | Month/day only, no year |
-| `staff_category` | text | ITSRI Staff, Friend of ITSRI, etc. |
-| `department` | text | Help Desk, Sales, Leadership, etc. |
-| `tier` | text | Tier 1/2/3/N/A |
-| `leadership_title` | text | CEO, COO, CFO, Service Manager |
+| `real_name` | text | Sudo only |
+| `display_name` | text | How the bot refers to the user (self-editable) |
+| `birthday_month` / `birthday_day` | integer | Month/day only, no year stored |
+| `birthday_pings_enabled` | boolean | Default `true`. `/profile` exposes a toggle; sudo can also flip it. The birthday scheduler skips opted-out members. |
+| `birthday_year_visible` | boolean | Default `false`. Reserved for future age-display feature; no year is currently stored. |
+| `staff_category` | text | Sudo only — ITSRI Staff, Friend of ITSRI, etc. |
+| `department` | text | Sudo only — Help Desk, Sales, Leadership, etc. |
+| `tier` | text | Sudo only — Tier 1/2/3/N/A |
+| `leadership_title` | text | Sudo only — CEO, COO, CFO, Service Manager |
+| `created_at` / `updated_at` | timestamp | |
 
 ## staff_approvals
 

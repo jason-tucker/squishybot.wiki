@@ -1,6 +1,6 @@
 # Slash Commands
 
-SquishyBot has 4 slash commands and 1 right-click context menu. All responses are ephemeral.
+SquishyBot has 5 slash commands and 1 right-click context menu. All responses are ephemeral.
 
 ## /squishy
 
@@ -49,13 +49,14 @@ A nested panel for editing values that would normally come from `.env`, without 
 | 🪐 **Hub Channels** | Add hub (ChannelSelectMenu, voice-only) · Unregister hub (StringSelectMenu) | Dynamic list of hub voice channels. Backed by `hub_channels` (the DB is authoritative; `HUB_CHANNEL_IDS` env is a one-time seed list). |
 | 🧵 **Auto Threads** | Add channel (ChannelSelectMenu) · Remove channel (StringSelectMenu) | Dynamic list of channels where every non-bot message gets an auto-thread. Backed by `auto_thread_channels`. |
 | 🎮 **Games** | (placeholder — read-only count) | Editor lands here when game role/channel management ships. |
-| 👤 **User Profiles** | (placeholder — read-only count) | Editor lands here when profile management ships. |
+| 👤 **User Profiles** | UserSelectMenu picker → full profile editor | Sudo can edit any field on any member's `user_profiles` row. Opens the same editor as right-click → Manage User → Edit Profile. |
 
 ## Automatic events
 
 | Event | What happens |
 |---|---|
 | Message in an auto-thread channel | When a non-bot, non-system message lands in any channel listed in `auto_thread_channels`, the bot calls `message.startThread({ name, autoArchiveDuration })`. Default name: `{author} — {first line of message}` (truncated to 100 chars). Bot messages, system messages, and channels that already have a thread on that message are skipped. Requires the `MessageContent` privileged intent. |
+| Daily birthday tick | Every minute, the birthday scheduler checks the wall clock. When the configured target hour is reached (`birthday.target_hour`, default 9) AND the date hasn't been seen yet (`bot_settings.birthday.last_run_date`), it queries `user_profiles` for members whose birthday is today AND `birthday_pings_enabled = true`, then posts a celebratory message in `getSetting('channel.birthday') ?? env.BIRTHDAY_CHANNEL_ID`. Feb 29 birthdays are pinged on Feb 28 in non-leap years with a small note. |
 
 ## /report
 
@@ -72,15 +73,31 @@ On submit, the bot DMs `BOT_OWNER_ID` with the full report and **four** review b
 
 Requires `GITHUB_TOKEN` (PAT with Issues: Read & Write) and `GITHUB_REPO` (`owner/name`) env vars; replies with a friendly "not configured" error if missing.
 
+## /profile
+
+**Who:** Everyone
+**What:** Self-service editor for your bot profile
+
+Opens the shared profile editor in **self mode**, scoped to fields a member should edit on themselves:
+
+- **Display Name** (modal)
+- **Birthday** (modal, month + day)
+- **Birthday pings** toggle — opt out without deleting the date
+- **Show year** toggle — reserved for future age display
+
+Staff fields (`staff_category`, `department`, `tier`, `leadership_title`) and `real_name` stay sudo-only and are not visible in this view.
+
+Every edit is logged with editor + target + mode + fields touched.
+
 ## Right-click → Manage User
 
-**Who:** Sudo users only  
+**Who:** Sudo users only
 **What:** User management panel
 
 Right-click any Discord member → Apps → **Manage User**
 
-Shows: their roles, voice channel, owned auto channel.  
-Buttons: View Channel Panel, Disconnect from Voice, View Staff Request History.
+Shows: their roles, voice channel, owned auto channel.
+Buttons: **Edit Profile** (opens the same editor as `/sudo → Settings → User Profiles`, target pre-set), View Channel Panel (when in voice), Disconnect from Voice (when in voice), View Staff Request History.
 
 ## Staff request flow
 
