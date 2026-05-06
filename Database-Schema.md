@@ -78,18 +78,36 @@ Staff role request queue.
 | `reviewed_by` | text | Sudo user who reviewed |
 | `review_note` | text | Optional reason |
 
-## games (future)
+## games
 
-| Column | Description |
-|---|---|
-| `name`, `role_id`, `channel_id`, `category_id` | Game info |
-| `ping_role_id` | Separate role for LTP pings |
-| `is_archived`, `is_visible` | Visibility controls |
-| `sort_order`, `aliases` | Display ordering and search |
+Game catalog backing `/games` and `/play`. Managed via `/sudo → Settings → Games`. Loaded into an in-memory cache (`loadGames()` in `services/games.ts`) at boot and updated on every panel mutation.
 
-## user_game_prefs (future)
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid | Primary key |
+| `guild_id` | text | Discord guild ID |
+| `name` | text | Display name (e.g. "Valorant") |
+| `role_id` | text | Discord role assigned when a member toggles View access |
+| `ping_role_id` | text | Discord role assigned when a member toggles LFG pings (separate from view role so they can opt out of pings while keeping channel access) |
+| `channel_id` | text | Game's primary text channel (where `/play` posts) |
+| `category_id` | text | Optional category — reserved for future channel grouping |
+| `is_archived` | boolean | When true: hidden from `/games` and rejected by `/play` |
+| `is_visible` | boolean | When false: hidden from `/games` but still resolvable by `/play` |
+| `sort_order` | integer | Lower = appears first in `/games` and the catalog editor |
+| `aliases` | text[] | Searchable aliases for `/play` autocomplete + `findGameByNameOrAlias()` |
+| `created_at` | timestamp | |
 
-Per-user opt-in for game view and ping roles.
+## user_game_prefs
+
+Per-user opt-in state. Toggling either flag in `/games` or via Manage User → Game Prefs writes here AND adds/removes the matching Discord role on the target member. Cascade-deletes when the parent game is removed.
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid | Primary key |
+| `guild_id` + `user_id` | text | Owner of the prefs |
+| `game_id` | uuid | FK → `games.id` (`onDelete: cascade`) |
+| `wants_view` | boolean | Whether the member should have the `role_id` assigned |
+| `wants_ping` | boolean | Whether the member should have the `ping_role_id` assigned |
 
 ## bot_settings
 

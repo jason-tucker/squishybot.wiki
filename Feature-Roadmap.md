@@ -27,6 +27,7 @@ The 0.7.x and 0.8.x lines covered most of the original Phase 5/6 backlog:
 - ✅ **`channel.auto_voice_category` override** — the `AUTO_VOICE_CATEGORY_ID` env value is now overridable from `/sudo → Settings → Voice`. Auto-channel creation, hub registration, and the reconciler all read via `getSetting() ?? env.AUTO_VOICE_CATEGORY_ID`.
 - ✅ **User profile editor** — sudo-side editor under `/sudo → Settings → User Profiles` and via right-click → Manage User → Edit Profile. Self-service via `/profile`. Sudo edits all fields; self mode covers display name, birthday, and opt-out toggles. Every edit logs a `profile-edit` line.
 - ✅ **Birthday pings** — daily scheduler that fires at the configured target hour (default 9). Members opt out via `/profile`. Idempotency via `bot_settings.birthday.last_run_date`. Feb 29 birthdays handled in non-leap years.
+- ✅ **Game roles + game prefs + `/play` LFG** — `/sudo → Settings → Games` is a full catalog editor (name / aliases / sort / view role / ping role / channel / visibility / archive / delete). `/games` is the self-service prefs editor; **Manage User → Game Prefs** is the sudo-on-behalf path. Toggling auto-syncs the corresponding Discord role on the target member. `/play <game>` posts an LFG message in the game's channel pinging its `ping_role_id`, with a 30-minute per-(user,game) cooldown (sudo-bypass via `force:true`) and `allowedMentions` hardening so `@everyone`/`@here` are never resolved.
 
 ---
 
@@ -37,51 +38,6 @@ Not features — operational items that unblock everything else.
 - [ ] Verify `AUTO_VOICE_CATEGORY_ID` and `HUB_CHANNEL_IDS` in `.env` are correct for the ITSRI guild — see [issue #3](https://github.com/jason-tucker/squishybot/issues/3)
 - [x] Enable Presence Intent in Discord Developer Portal — [issue #4](https://github.com/jason-tucker/squishybot/issues/4) (resolved)
 - [x] GitHub Actions auto-deploy on push to main — done end-to-end
-
----
-
-## 🟡 Game role + channel management — Phase 12
-
-The largest planned feature. Three coordinated pieces: definitions, opt-in, and pings.
-
-**What it does.** Members opt into game-specific Discord roles. Each game has an associated channel (or category), an optional separate "ping role" used only for LFG pings, and visibility/archive toggles. `/play <game>` lets opted-in members ping the ping-role for a session, with metadata like party size and time.
-
-**Infrastructure already in place.**
-- `games` schema: `name`, `role_id`, `channel_id`, `category_id`, `ping_role_id`, `is_archived`, `is_visible`, `sort_order`, `aliases`
-- `user_game_prefs` schema: per-user opt-in for view + ping
-- `/sudo → Settings → Games` placeholder panel (read-only count)
-
-**Missing — implementation steps.**
-
-*Step 1 — Definitions (sudo-side).*
-1. Replace the Games placeholder panel with a list view + add/edit/archive flow. Adding a game: name, optional aliases, role picker (or "create new role" button), channel picker, ping-role picker (optional, defaults to view role), category picker, sort order.
-2. CRUD operations + audit log entries for adds/removes/archive.
-
-*Step 2 — Member opt-in.*
-3. New `/games` command — opens a paginated select with all `is_visible=true && is_archived=false` games. Per-game: a row of two buttons, "View access" and "LFG pings", that toggle `user_game_prefs.view_enabled` and `.ping_enabled`. Toggling view assigns/removes the view role on Discord; toggling ping does the same for the ping role.
-4. Hide archived games from the list.
-
-*Step 3 — `/play` LFG pings.*
-5. New `/play <game>` command with options: `party_size?` (int 1–32), `when?` (string), `platform?`, `rank?`, `message?` (free text 200 chars).
-6. Resolve game via `name` or `aliases` (case-insensitive).
-7. Post in the game's channel; ping `ping_role_id`. Format: `${pingRoleMention} **LFG: ${game}** — host ${authorMention}, ${partySize} needed, ${when}\n${message}`.
-8. **Rate limiting** — store last `/play` time per `(guild_id, user_id, game_id)` in a new `play_pings` table; reject if < 30 minutes since last. Sudo can override.
-9. **Anti-abuse** — never `@everyone` or `@here` regardless of options. Sanitize `message` to strip role/user mentions outside of the host's allowed set.
-
-*Step 4 — Polish.*
-10. `/games` list shows current member count per game (pull live from the role).
-11. Sort order respected in `/games` list.
-12. Migrating archived games — keep the role but stop showing in `/games`.
-
-*Step 5 — Docs + project hygiene.*
-13. README, /help, wiki Slash-Commands + Database-Schema, CHANGELOG.
-14. Move all sub-tasks above into individual project items if scope creeps; otherwise keep under one card with checkboxes.
-
-**Acceptance criteria.**
-- Sudo can add a new game in under a minute via `/sudo → Settings → Games`.
-- A regular member can opt into View + Pings for two games via `/games` and see the new roles immediately.
-- `/play valorant party_size:5 when:9pm` pings the right role in the right channel and is rate-limited.
-- Archived games disappear from `/games` but existing role memberships are preserved.
 
 ---
 

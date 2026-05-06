@@ -1,6 +1,6 @@
 # Slash Commands
 
-SquishyBot has 5 slash commands and 1 right-click context menu. All responses are ephemeral.
+SquishyBot has 7 slash commands and 1 right-click context menu. All responses are ephemeral.
 
 ## /squishy
 
@@ -48,7 +48,7 @@ A nested panel for editing values that would normally come from `.env`, without 
 | 🔊 **Voice** | `voice.cleanup_delay_ms` (modal-edited, 0–600000) · `channel.auto_voice_category` (ChannelSelectMenu, category-only) | The auto-voice category is the parent for hubs and auto channels. Override falls back to `AUTO_VOICE_CATEGORY_ID` env. |
 | 🪐 **Hub Channels** | Add hub (ChannelSelectMenu, voice-only) · Unregister hub (StringSelectMenu) | Dynamic list of hub voice channels. Backed by `hub_channels` (the DB is authoritative; `HUB_CHANNEL_IDS` env is a one-time seed list). |
 | 🧵 **Auto Threads** | Add channel (ChannelSelectMenu) · Remove channel (StringSelectMenu) | Dynamic list of channels where every non-bot message gets an auto-thread. Backed by `auto_thread_channels`. |
-| 🎮 **Games** | (placeholder — read-only count) | Editor lands here when game role/channel management ships. |
+| 🎮 **Games** | List → pick a game → field editor (name / aliases / sort / view-role / ping-role / visibility / archive / delete) · Add Game button | Manages the game catalog backing `/games` and `/play`. Roles use RoleSelectMenu. |
 | 👤 **User Profiles** | UserSelectMenu picker → full profile editor | Sudo can edit any field on any member's `user_profiles` row. Opens the same editor as right-click → Manage User → Edit Profile. |
 
 ## Automatic events
@@ -89,6 +89,26 @@ Staff fields (`staff_category`, `department`, `tier`, `leadership_title`) and `r
 
 Every edit is logged with editor + target + mode + fields touched.
 
+## /games
+
+**Who:** Everyone
+**What:** Pick which games you want View access and LFG pings for
+
+Lists every visible+non-archived game in the catalog. Each row has two buttons: **View** (assigns the game's view role) and **Pings** (assigns the game's LFG ping role). Toggling either button immediately adds or removes the matching Discord role.
+
+Self-mode UI; sudo can do this on a member's behalf via right-click → Manage User → Game Prefs (same editor).
+
+## /play
+
+**Who:** Everyone
+**What:** Post an LFG ping for a game
+
+Required arg: `game` (autocompletes by name or alias). Optional args: `party_size` (1–32), `when`, `platform`, `rank`, `message` (≤ 200 chars; raw mentions stripped), `force` (sudo only — bypass cooldown).
+
+Resolves the game from the catalog, posts in its configured channel, and pings its `ping_role_id`. Per-(user, game) cooldown is **30 minutes** (in-memory). Bot will never `@everyone` / `@here` regardless of the user's input — `allowedMentions` whitelists only the host's user ID and the ping role.
+
+Errors with helpful messages when the game has no channel, the channel is unreachable, or the bot lacks Send Messages.
+
 ## Right-click → Manage User
 
 **Who:** Sudo users only
@@ -97,7 +117,7 @@ Every edit is logged with editor + target + mode + fields touched.
 Right-click any Discord member → Apps → **Manage User**
 
 Shows: their roles, voice channel, owned auto channel.
-Buttons: **Edit Profile** (opens the same editor as `/sudo → Settings → User Profiles`, target pre-set), View Channel Panel (when in voice), Disconnect from Voice (when in voice), View Staff Request History.
+Buttons: **Edit Profile** (opens the same editor as `/sudo → Settings → User Profiles`, target pre-set), **Game Prefs** (opens the same editor as `/games` but in `mode='sudo'` for the targeted member), View Channel Panel (when in voice), Disconnect from Voice (when in voice), View Staff Request History.
 
 ## Staff request flow
 
