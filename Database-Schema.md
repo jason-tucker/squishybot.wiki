@@ -87,3 +87,27 @@ Staff role request queue.
 ## user_game_prefs (future)
 
 Per-user opt-in for game view and ping roles.
+
+## bot_settings
+
+Runtime-overridable key/value config — overrides the values that would normally come from `.env`. Edited via `/sudo → Settings`. Reading any setting falls back to the env value when no row exists.
+
+| Column | Type | Description |
+|---|---|---|
+| `key` | text | Primary key — e.g. `channel.log`, `voice.cleanup_delay_ms`, `feature.clips_auto_thread` |
+| `value` | text | Stored value (channel ID, integer-as-string, or `0`/`1` for booleans) |
+| `updated_by_discord_id` | text | Sudo user who set the override |
+| `updated_at` | timestamp | Last modification time |
+
+Current keys: `channel.log`, `channel.admin`, `channel.birthday`, `channel.clips`, `channel.food`, `channel.staff_approval_thread`, `voice.cleanup_delay_ms`, `feature.clips_auto_thread`, `feature.food_auto_thread`.
+
+## sudo_users
+
+Members granted sudo access at runtime, beyond the immutable `SUDO_USER_IDS` env list. Edited via `/sudo → Settings → Sudo Users`. The membership cache is loaded into memory at startup and refreshed on changes.
+
+| Column | Type | Description |
+|---|---|---|
+| `user_id` | text | Discord user ID — primary key |
+| `added_by_discord_id` | text | Sudo user who granted access |
+| `added_at` | timestamp | When access was granted |
+| `note` | text | Optional reason (currently `Added via /sudo Settings panel`) |

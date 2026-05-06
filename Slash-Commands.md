@@ -25,10 +25,11 @@ Errors if you're not in an auto voice channel.
 
 ## /sudo
 
-**Who:** Sudo users only (configured via `SUDO_ROLE_IDS` / `SUDO_USER_IDS`)  
+**Who:** Sudo users only — configured via `SUDO_ROLE_IDS` / `SUDO_USER_IDS`, plus anyone added at runtime via Settings → Sudo Users
 **What:** Admin management panel with a select menu
 
 Select menu options:
+- ⚙️ **Settings** — runtime config editor (see below)
 - 🔊 Active voice channels — list all current auto channels
 - 🪐 Hub channels — list all registered hubs
 - 🧹 Force cleanup — delete empty or orphaned channels
@@ -36,6 +37,18 @@ Select menu options:
 - 🔧 Run reconciler — repair channels and rebuild DB state
 - 🔁 Restart instructions — terminal commands for VPS management
 
+### Settings sub-panel
+
+A nested panel for editing values that would normally come from `.env`, without restarting the bot. Each field shows whether the live value is from env or a DB override; **Reset** on any field clears the override and falls back to env. Persistence: `bot_settings` (key/value overrides) and `sudo_users` (members granted sudo at runtime).
+
+| Category | Fields | Notes |
+|---|---|---|
+| 🛡️ **Sudo Users** | Add member · Remove additional sudo user | Env-listed sudo users (`SUDO_USER_IDS`) cannot be removed here; only runtime additions can. |
+| 📺 **Channels** | Log · Admin · Birthday · Clips · Food · Staff approval thread | Channel pickers per setting. |
+| 🔊 **Voice** | `voice.cleanup_delay_ms` (modal-edited, 0–600000) | Hub channel IDs and the auto-voice category are env-only — not editable here. |
+| 🧪 **Features** | `feature.clips_auto_thread` · `feature.food_auto_thread` | Boolean toggles for planned auto-thread features. Off = bot ignores the channel. |
+| 🎮 **Games** | (placeholder — read-only count) | Editor lands here when game role/channel management ships. |
+| 👤 **User Profiles** | (placeholder — read-only count) | Editor lands here when profile management ships. |
 
 ## /report
 
