@@ -45,8 +45,8 @@ Every sub-panel reachable from this menu (and the Settings home) has a 🏠 **Ba
 
 ### Game Night flow
 
-1. Sudo picks **🎲 Game Night** from the select. A modal opens with three fields: game name (resolved against the catalog), when (free text), notes (optional).
-2. On submit, bot posts a Components V2 announcement in `channel.gamenight` (set under Settings → Channels). The post pings the game's `ping_role_id` if set.
+1. Sudo runs `/sudo` **from the channel they want the announcement in**, then picks **🎲 Game Night** from the select. A modal opens with three fields: game name (resolved against the catalog), when (free text), notes (optional).
+2. On submit, bot posts a Components V2 announcement in that same channel. The post pings the game's `ping_role_id` if set.
 3. Members RSVP via three buttons (✅ Joining · 🤔 Might join · ❌ Not joining) — clicking the current state again clears it.
 4. Members declare ownership via two buttons (👍 I own it · 🛒 I don't own it). The 🛒 list surfaces who to gift the game to (the server buys copies for non-owners on Game Night).
 5. ✖️ Cancel button visible to the host and any sudo. Deletes the message.
@@ -62,7 +62,6 @@ A nested panel for editing values that would normally come from `.env`, without 
 | 📺 **Channels** | Log · Admin · Birthday · Staff approval thread | Channel pickers per setting. |
 | 🔊 **Voice** | `voice.cleanup_delay_ms` (modal-edited, 0–600000) · `channel.auto_voice_category` (ChannelSelectMenu, category-only) | The auto-voice category is the parent for hubs and auto channels. Override falls back to `AUTO_VOICE_CATEGORY_ID` env. |
 | 🪐 **Hub Channels** | Add hub (ChannelSelectMenu, voice-only) · Unregister hub (StringSelectMenu) | Dynamic list of hub voice channels. Backed by `hub_channels` (the DB is authoritative; `HUB_CHANNEL_IDS` env is a one-time seed list). |
-| **(Game Night channel)** | `channel.gamenight` is a regular channel setting on the **Channels** sub-panel above. | Lives under Channels, listed here for cross-reference. |
 | 🧵 **Auto Threads** | Add channel (ChannelSelectMenu) · Remove channel (StringSelectMenu) | Dynamic list of channels where every non-bot message gets an auto-thread. Backed by `auto_thread_channels`. |
 | 🎮 **Games** | List → pick a game → field editor (name / aliases / sort / view-role / ping-role / visibility / archive / delete) · Add Game button | Manages the game catalog backing `/games` and `/play`. Roles use RoleSelectMenu. |
 | 👤 **User Profiles** | UserSelectMenu picker → full profile editor | Sudo can edit any field on any member's `user_profiles` row. Opens the same editor as right-click → Manage User → Edit Profile. |
