@@ -33,14 +33,14 @@ Tracks every active auto voice channel and its full state.
 
 ## hub_channels
 
-Registry of managed hub voice channels.
+Registry of managed hub voice channels. Authoritative as of 0.7.x — the `HUB_CHANNEL_IDS` env var is a legacy seed list that runs once on boot when set. Add/remove hubs at runtime via `/sudo → Settings → Hub Channels`. The set of `channel_id`s is loaded into a hot-path cache (`hubsCache`) so `isHubChannel()` is sync.
 
 | Column | Type | Description |
 |---|---|---|
 | `id` | uuid | Primary key |
 | `guild_id` | text | Discord guild ID |
-| `channel_id` | text | Discord channel ID (unique) |
-| `category_id` | text | Parent category ID |
+| `channel_id` | text | Discord channel ID (unique). Updated in place when the reconciler creates a replacement hub. |
+| `category_id` | text | Parent category ID. Defaults to the channel's current parent or the `channel.auto_voice_category` setting / `AUTO_VOICE_CATEGORY_ID` env. |
 | `position` | integer | Position in category |
 | `label` | text | Display name (e.g. "➕ Create Voice") |
 | `created_at` | timestamp | |

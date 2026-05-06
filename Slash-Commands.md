@@ -45,7 +45,8 @@ A nested panel for editing values that would normally come from `.env`, without 
 |---|---|---|
 | 🛡️ **Sudo Users** | Add member · Remove additional sudo user | Env-listed sudo users (`SUDO_USER_IDS`) cannot be removed here; only runtime additions can. |
 | 📺 **Channels** | Log · Admin · Birthday · Staff approval thread | Channel pickers per setting. |
-| 🔊 **Voice** | `voice.cleanup_delay_ms` (modal-edited, 0–600000) | Hub channel IDs and the auto-voice category are env-only — not editable here. |
+| 🔊 **Voice** | `voice.cleanup_delay_ms` (modal-edited, 0–600000) · `channel.auto_voice_category` (ChannelSelectMenu, category-only) | The auto-voice category is the parent for hubs and auto channels. Override falls back to `AUTO_VOICE_CATEGORY_ID` env. |
+| 🪐 **Hub Channels** | Add hub (ChannelSelectMenu, voice-only) · Unregister hub (StringSelectMenu) | Dynamic list of hub voice channels. Backed by `hub_channels` (the DB is authoritative; `HUB_CHANNEL_IDS` env is a one-time seed list). |
 | 🧵 **Auto Threads** | Add channel (ChannelSelectMenu) · Remove channel (StringSelectMenu) | Dynamic list of channels where every non-bot message gets an auto-thread. Backed by `auto_thread_channels`. |
 | 🎮 **Games** | (placeholder — read-only count) | Editor lands here when game role/channel management ships. |
 | 👤 **User Profiles** | (placeholder — read-only count) | Editor lands here when profile management ships. |
