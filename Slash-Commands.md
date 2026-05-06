@@ -1,13 +1,15 @@
 # Slash Commands
 
-SquishyBot has 7 slash commands and 1 right-click context menu. All responses are ephemeral.
+SquishyBot has 6 slash commands and 1 right-click context menu. All responses are ephemeral.
+
+Self-service flows that aren't high-frequency (e.g. profile editing) live as buttons inside the `/squishy` panel rather than as standalone slash commands, to keep the global command list short.
 
 ## /squishy
 
 **Who:** Everyone  
 **What:** User-facing help panel and menu
 
-Shows bot status (active channels, hubs), an explanation of how voice channels work, and a **Request Staff Role** button. Includes a select menu to explore sections:
+Shows bot status (active channels, hubs), an explanation of how voice channels work, and two action buttons: **Edit My Profile** (opens the profile editor in self mode — display name, birthday, opt-outs) and **Request Staff Role**. Includes a select menu to explore sections:
 
 - 🔊 **Auto Voice Channels** — how hubs and auto channels work
 - 📝 **Staff Requests** — how to submit a staff role request
@@ -73,10 +75,10 @@ On submit, the bot DMs `BOT_OWNER_ID` with the full report and **four** review b
 
 Requires `GITHUB_TOKEN` (PAT with Issues: Read & Write) and `GITHUB_REPO` (`owner/name`) env vars; replies with a friendly "not configured" error if missing.
 
-## /profile
+## Edit My Profile (`/squishy` button)
 
 **Who:** Everyone
-**What:** Self-service editor for your bot profile
+**What:** Self-service editor for your bot profile (no slash command — reachable via the **Edit My Profile** button on `/squishy`).
 
 Opens the shared profile editor in **self mode**, scoped to fields a member should edit on themselves:
 
@@ -87,7 +89,7 @@ Opens the shared profile editor in **self mode**, scoped to fields a member shou
 
 Staff fields (`staff_category`, `department`, `tier`, `leadership_title`) and `real_name` stay sudo-only and are not visible in this view.
 
-Every edit is logged with editor + target + mode + fields touched.
+Every edit is logged with editor + target + mode + fields touched. Sudo edits the same fields (plus the staff fields) via right-click → Manage User → Edit Profile, which uses the identical editor module.
 
 ## /games
 
