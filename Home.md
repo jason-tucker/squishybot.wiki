@@ -9,6 +9,7 @@ SquishyBot is a multipurpose Discord bot for a single server. Core feature: dyna
 | [Architecture](Architecture) | Services, events, Docker setup |
 | [Auto Voice Channels](Auto-Voice-Channels) | How hub → auto channel flow works |
 | [Slash Commands](Slash-Commands) | All commands and permissions |
+| [Staff Roles](Staff-Roles) | The 7 staff roles, request flow, and `/sudo → Settings → Staff Roles` provisioning |
 | [Deployment](Deployment) | CI/CD, GitHub Actions, secrets |
 | [Feature Roadmap](Feature-Roadmap) | Planned features and ideas |
 | [Database Schema](Database-Schema) | Tables and their purpose |

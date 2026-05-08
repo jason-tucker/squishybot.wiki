@@ -97,8 +97,10 @@ Opens the shared profile editor in **self mode**, scoped to fields a member shou
 
 - **Display Name** (modal)
 - **Birthday** (modal, month + day)
-- **Birthday pings** toggle — opt out without deleting the date
-- **Show year** toggle — reserved for future age display
+- **Birthday pings** toggle (status-flip) — `Birthday pings: Enabled` (green) / `Birthday pings: Disabled` (red). Opt out without deleting the date.
+- **Show year** toggle (status-flip) — `Show year: Enabled` / `Show year: Disabled`. Reserved for future age display.
+
+The boolean toggles use the **status-flip convention**: the button label and color show the *current* state, not the action you're about to take. Same convention as the voice panel's `Locked / Unlocked` and `Visible / Hidden` buttons, the `/games` view/pings buttons, and otterbot's portal permission flags.
 
 Staff fields (`staff_category`, `department`, `tier`, `leadership_title`) and `real_name` stay sudo-only and are not visible in this view.
 
@@ -140,8 +142,13 @@ Buttons: **Edit Profile** (opens the same editor as `/sudo → Settings → User
 
 ## Staff request flow
 
-1. User runs `/squishy` → clicks **Request Staff Role**
-2. Modal opens: category, department, tier, name, reason
-3. Bot posts request in `STAFF_APPROVAL_THREAD_ID` with Approve/Deny buttons, pings `STAFF_APPROVAL_PING_USER_ID`
-4. Sudo approves or denies — request message updates in place, buttons removed
-5. Requester gets a DM with the result
+See the dedicated **[Staff Roles](Staff-Roles)** page for the full picker → role-grant flow, the 7 role registry, and `/sudo → Settings → Staff Roles` (provisioning + linking the Discord roles into `bot_settings`).
+
+Quick summary:
+
+1. User runs `/squishy` → clicks **Request Staff Role**.
+2. Ephemeral picker lists the 7 staff roles (Tier 1 / 2 / 3, Help Desk, Onsites, Security, Leadership) — pick one.
+3. Small modal opens: real / preferred name (optional), reason (optional).
+4. Bot posts the request in `STAFF_APPROVAL_THREAD_ID` with Approve / Deny buttons, pings `STAFF_APPROVAL_PING_USER_ID` with the role label.
+5. Sudo **Approve** → bot adds the linked Discord role to the requester via `member.roles.add()`, edits the card with the grant outcome, and DMs the requester.
+6. Sudo **Deny** → bot edits the card with the Deny styling and DMs the requester.
