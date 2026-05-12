@@ -106,6 +106,16 @@ Outcomes:
 
 State persists in `auto_channels.acting_owner_user_id` + `auto_channels.owner_grace_expires_at`. The reconciler reschedules in-flight grace timers on bot startup; any overdue grace promotes immediately.
 
+### Sudo override — Force owner transfer
+
+When the rules above aren't fast enough (owner has ghosted permanently, or is being abusive and you can't wait out the grace), sudo can override via `/sudo → Force owner transfer`:
+
+1. Pick an auto-channel from the StringSelect.
+2. Pick a new owner from the UserSelect (any guild member, not just current VC members).
+3. Transfer is immediate — DB updated, any active grace cancelled, text-channel permissions resynced, control panel re-rendered.
+
+The new owner is automatically removed from `host_user_ids` if they were a host. The action is logged: `Force owner transfer: vc=... A → B (by sudo X)`.
+
 ## Hub defaults — pinned template / name / user limit
 
 `/sudo → Settings → Hub Channels → "Edit defaults for a hub…"` opens a modal where each hub can pin three optional defaults that apply to every auto-channel spawned from it:
