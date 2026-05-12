@@ -33,7 +33,17 @@ The 0.7.x and 0.8.x lines covered most of the original Phase 5/6 backlog:
 
 ## 🔵 In progress / next up
 
-Not features — operational items that unblock everything else.
+The current active backlog is tracked on the [Bot Development project board](https://github.com/users/jason-tucker/projects/3). The backlog issues #11–#38 (filed 2026-05-11) are the carved-up `/sudo` brainstorm; #39 is the umbrella for designing the future `/mod` command.
+
+### Recently shipped from this brainstorm
+
+- ✅ **#11** — Dynamic `isBotOwner()` from the Discord Application Team. Bot-owner permission checks now resolve at runtime; see [Bot Owner](Bot-Owner.md) for setup. /report approval gates via this.
+- ✅ **#12** — Per-hub auto-channel defaults (template, manual name, user limit). See [Auto Voice Channels → Hub defaults](Auto-Voice-Channels#hub-defaults---pinned-template--name--user-limit).
+- ✅ **#13** — Hub lockdown — per-hub (sudo) and server-wide (bot-owner). See [Auto Voice Channels → Hub lockdown](Auto-Voice-Channels#hub-lockdown--temporary-kill-switch).
+- ✅ **Owner grace** — original owner can reclaim within 5 min, configurable in `/sudo → Settings → Voice → Owner grace (ms)`. See [Auto Voice Channels → Ownership transfer](Auto-Voice-Channels#ownership-transfer).
+- ✅ **Auto-thread media gate** — auto-thread channels only thread messages with attachments or resolved link embeds.
+
+### Operational
 
 - [ ] Verify `AUTO_VOICE_CATEGORY_ID` and `HUB_CHANNEL_IDS` in `.env` are correct for the ITSRI guild — see [issue #3](https://github.com/jason-tucker/squishybot/issues/3)
 - [x] Enable Presence Intent in Discord Developer Portal — [issue #4](https://github.com/jason-tucker/squishybot/issues/4) (resolved)
@@ -47,10 +57,8 @@ Light sketches — bring one to "Designed" status before it goes on the project 
 
 - **Voice channel "party" / LFG mode** — members in an auto-channel can mark themselves LFG; the channel name appends `(LFG x/y)` and a button lets others join.
 - **Auto-name cycling** — if the rich-presence game changes mid-session, the auto-channel name updates to match (with rate-limit guards — Discord limits channel renames to 2/10min).
-- **Voice channel stats** — per-channel/-hub time totals, peak concurrent counts, top creators per month. Read-only sudo dashboard.
 - **OC-style stock widget for other businesses** — port otterbot's `oc_stock` pattern if a non-MKE business in the server wants the same kind of board.
 - **External webhook intake** — `POST /webhook/<token>` endpoint that posts to a configured channel (e.g. for GitHub Actions completion notices, Grafana alerts). Would require a small HTTP server alongside the Discord client.
-- **Configurable thread archive duration** — extend the auto-thread feature to expose `60`/`1440`/`4320`/`10080` minutes per channel.
 
 ---
 

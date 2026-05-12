@@ -77,7 +77,59 @@ Click to flip. The button label updates immediately because the panel re-renders
 
 ## Ownership transfer
 
-When the owner leaves the voice channel and others remain, ownership automatically transfers to the **longest-present remaining member**. The control panel updates to reflect the new owner. The original owner can reclaim with the 👤 Claim button if they rejoin.
+When the owner leaves a non-empty room, ownership does **not** transfer immediately. Instead, the bot opens a **grace window** (default 5 min, configurable in `/sudo → Settings → Voice → Owner grace (ms)`; set to `0` to disable and restore the old instant-transfer behavior).
+
+During the grace window:
+
+- `owner_user_id` stays pointed at the original owner — they don't lose text-channel access and rejoining the VC restores them automatically.
+- `acting_owner_user_id` is set to a temporary driver. Picker priority: first existing host (from `host_user_ids`) still in the VC, then longest-tenured remaining member.
+- The acting owner gets text-channel access for the duration of the grace, even if they briefly step out of the voice channel.
+- The control panel shows `🔊 host @owner (away — returns by <t:N:R>) · 🎙️ acting host @acting`.
+
+Acting owner permissions during grace:
+
+| Action | Acting owner |
+|---|---|
+| ✏️ Rename | ✅ |
+| 🔒 Lock / 🔓 Unlock | ✅ |
+| 🙈 Hide / 👁️ Show | ✅ |
+| 📋 Templates | ✅ |
+| 👑 Hosts (manage) | ❌ (original owner / sudo only) |
+| 👤 Claim | ❌ during grace (denial cites the grace ETA) |
+| 🗑️ Delete | ❌ (original owner / sudo only) |
+
+Outcomes:
+
+- **Owner returns within grace** → instantly restored. Acting owner is cleared. Panel re-renders.
+- **Grace expires without return** → acting owner is promoted to permanent owner. Original owner is removed from `host_user_ids` if they were ever there.
+- **Acting owner ALSO leaves during grace** → the chain is broken: grace is cancelled and ownership permanently transfers to whoever's still in the room (per spec — original owner forfeits).
+
+State persists in `auto_channels.acting_owner_user_id` + `auto_channels.owner_grace_expires_at`. The reconciler reschedules in-flight grace timers on bot startup; any overdue grace promotes immediately.
+
+## Hub defaults — pinned template / name / user limit
+
+`/sudo → Settings → Hub Channels → "Edit defaults for a hub…"` opens a modal where each hub can pin three optional defaults that apply to every auto-channel spawned from it:
+
+| Field | Effect |
+|---|---|
+| **Template** | One of `auto`, `counter`, `squad`, `detail`, `state`, `party`, `stealth`. Drives the new channel's `name_template`. |
+| **Manual name** | Literal name override. Supports the `{member}` token (substituted to the joiner's display name). When set, `auto_name_enabled` is flipped off so presence-driven renames don't churn the pinned name. |
+| **User limit** | 0–99. Applied directly to the Discord voice channel on rename. 0 (or blank) = no limit. |
+
+Any field left blank = the bot's existing built-in default applies. Columns live on `hub_channels` (`default_template_key`, `default_manual_name`, `default_user_limit`).
+
+## Hub lockdown — temporary kill switch
+
+`/sudo → Settings → Hub Channels → 🚨 Lockdown` opens a dedicated panel that denies `Connect` on `@everyone` for hub voice channels so Discord blocks joins entirely.
+
+Two scopes:
+
+- **Per-hub (sudo)** — Pick a hub from the "Lock an individual hub…" select, then enter a duration (1–1440 minutes) in the modal. Persists to `hub_channels.lockdown_until`.
+- **Server-wide (bot-owner only)** — Preset buttons (Lock all 15 m / 1 h / 4 h) lock every hub in the guild at once. Persists to `bot_settings` key `voice.guild_lockdown_until`. Bot-owner status uses the dynamic [isBotOwner](Bot-Owner.md) check.
+
+Both kinds of lockdown persist across restarts: `restoreHubLockdowns(client)` runs in the reconciler startup path, re-applies in-flight Connect denials, reschedules unlock timers, and cleans up rows whose lockdown already expired while the bot was down.
+
+Per-hub unlock respects server-wide lockdown — clearing one hub's `lockdown_until` won't punch a hole in the guild-wide policy.
 
 ## DB state tracked
 
