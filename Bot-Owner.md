@@ -57,10 +57,27 @@ const ids = await getBotOwnerIds(client)
 | `/report` Approve / Reject buttons | Only bot owners can approve or reject reports |
 | `/sudo → Hub Channels → 🚨 Lockdown → Lock all` (15 m / 1 h / 4 h) | Server-wide hub kill switch |
 | `/sudo → Hub Channels → 🚨 Lockdown → Unlock all` | Lift server-wide lockdown |
+| `/sudo → Settings → Debug → Feature flags` | Per-feature runtime kill switches |
+| `/sudo → Settings → Debug → Force-clear caches` | Reload settings / games / social feeds / bot-owner cache |
+| `/sudo → Settings → Debug → Orphan resource scan → Clean up orphan rows` | Delete fully-orphaned DB rows |
 
-Planned additions (see the [Feature Roadmap](Feature-Roadmap.md) / GH project board):
+## Debug sub-panel
 
-- `/sudo → Feature Flags` per-feature kill switches (issue #33)
-- `/sudo → Debug → Force-clear caches` (issue #34)
+`/sudo → Settings → Debug` is visible to any sudo but the action buttons gate on `isBotOwner()`. Three things live here:
+
+1. **Feature flags** — Each toggle gates a feature path at runtime:
+    | Flag | Gates |
+    |---|---|
+    | `feature.auto_voice` | `handleHubJoin` (existing auto-channels keep working when off) |
+    | `feature.auto_threads` | `messageCreate maybeAutoThread` |
+    | `feature.social_poller` | `social/poller runPoll` |
+    | `feature.presence_renames` | `presenceUpdate` |
+    | `feature.birthday_pings` | `birthdayScheduler runForDate` |
+    | `feature.color_roles` | reserved for #38; default OFF |
+2. **Force-clear caches** — One button calls `loadSettings`, `loadGames`, `loadSocialFeeds`, and `invalidateBotOwnerCache`. Equivalent to a hot reload of the cache layer without a process restart.
+3. **Orphan resource scan** — Walks `auto_channels`, `hub_channels`, `auto_thread_channels`, `games`, `archived_channels` and reports rows whose Discord channels/roles are no longer in `guild.channels.cache` / `guild.roles.cache`. Cleanup deletes rows where *every* reference is gone; partial-orphan rows (e.g. a game whose `ping_role_id` is missing but channel still exists) are left intact so they can be edited via the Games panel.
+
+Planned additions (see [Feature Roadmap](Feature-Roadmap.md) / GH project board):
+
 - Unlimited social-feed throttle (issue #29; non-owners capped at 3)
 - Sudo `/report` triage view (issue #24; bot-owner gated)
