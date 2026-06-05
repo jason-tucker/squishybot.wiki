@@ -8,7 +8,7 @@ One or more **hub** voice channels act as entry points. When a user joins a hub:
 2. A **replacement hub** is created immediately in the same category
 3. An **attached text channel** is created below the voice channel — private, only visible to members in the voice channel
 4. A compact **control panel** is posted (silently) in the text channel with interactive buttons
-5. When the channel becomes empty, both voice + text channels are deleted after 30 seconds
+5. When the channel becomes empty, both voice + text channels are deleted after the configured cleanup delay (`VOICE_CLEANUP_DELAY_MS`; `.env.example` seeds 30s)
 
 ## Channel naming
 
@@ -156,4 +156,4 @@ Set in `.env` (or override at runtime via `/sudo → Settings → Voice` / `Hub 
 
 - `AUTO_VOICE_CATEGORY_ID` — the Discord category that contains both hubs and auto channels
 - `HUB_CHANNEL_IDS` — legacy comma-separated voice channel IDs that act as hubs (one-time seed; runtime list lives in the `hub_channels` table)
-- `VOICE_CLEANUP_DELAY_MS` — how long to wait before deleting empty channels (default: 30000)
+- `VOICE_CLEANUP_DELAY_MS` — how long to wait before deleting empty channels (code default `0`; `.env.example` seeds `30000`)

@@ -28,6 +28,13 @@ The 0.7.x and 0.8.x lines covered most of the original Phase 5/6 backlog:
 - ✅ **User profile editor** — sudo-side editor under `/sudo → Settings → User Profiles` and via right-click → Manage User → Edit Profile. Self-service via `/profile`. Sudo edits all fields; self mode covers display name, birthday, and opt-out toggles. Every edit logs a `profile-edit` line.
 - ✅ **Birthday pings** — daily scheduler that fires at the configured target hour (default 9). Members opt out via `/profile`. Idempotency via `bot_settings.birthday.last_run_date`. Feb 29 birthdays handled in non-leap years.
 - ✅ **Game roles + game prefs + `/play` LFG** — `/sudo → Settings → Games` is a full catalog editor (name / aliases / sort / view role / ping role / channel / visibility / archive / delete). `/games` is the self-service prefs editor; **Manage User → Game Prefs** is the sudo-on-behalf path. Toggling auto-syncs the corresponding Discord role on the target member. `/play <game>` posts an LFG message in the game's channel pinging its `ping_role_id`, with a 30-minute per-(user,game) cooldown (sudo-bypass via `force:true`) and `allowedMentions` hardening so `@everyone`/`@here` are never resolved.
+- ✅ **Social feeds** — `/sudo → Settings → Social Feeds` adds RSS-backed sources (e.g. an rss.app Instagram feed) reposted into a channel. Poller dedupes by `last_seen_id` and posts new items oldest-first every ~30 min; per-feed items-per-poll cap (sudo 3, bot owner unlimited). Gated by `feature.social_poller`. Backed by `social_feeds`.
+- ✅ **Reaction roles (#37)** — `/sudo → Settings → Reaction Roles` builds a message with emoji=role mappings; reacting toggles the role. Optional expiry creates temporary game-night roles that auto-clean. Backed by `reaction_role_messages` / `reaction_role_mappings`.
+- ✅ **Welcome / goodbye messages** — `/sudo → Settings → Welcome / Goodbye` sets a channel + template (tokens `{user} {server} {member_count} {account_age}`) for join/leave posts. Both default OFF.
+- ✅ **Auto-join roles (#36)** — `/sudo → Settings → Auto Roles` applies roles to every new member. Gated by `feature.auto_role_on_join` (default OFF). Backed by `auto_join_roles`.
+- ✅ **Color roles (#38)** — `/color` self-service color picker (one color at a time). Gated by `feature.color_roles` (default OFF). Backed by `color_roles`.
+- ✅ **Channel archive** — `/sudo → Settings → Archive` archives/unarchives channels in opt-in categories (stores original name + parent for restore). Backed by `archive_eligible_categories` / `archived_channels`.
+- ✅ **botpanel integration (Redis command/event bus)** — most flows are also RPC verbs on `cmd.squishy.*` (HMAC-signed) so the web dashboard drives the same actions; cache-invalidate + event fan-out on `bot.squishy.*`. All optional — the bot runs without Redis or `BOTPANEL_RPC_SECRET`. See [Architecture](Architecture).
 
 ---
 
@@ -65,6 +72,6 @@ Light sketches — bring one to "Designed" status before it goes on the project 
 ## How to use this roadmap
 
 1. When you start working on a feature, move its project board card to **In Progress**.
-2. Add a corresponding `## [Unreleased]` entry in `CHANGELOG.md` with the same name.
+2. Add a dated, real-semver section at the top of `CHANGELOG.md` (Keep a Changelog format, with a `v<x.y.z> · <sha>` footer) and bump `package.json` to match.
 3. Treat the implementation steps above as a checklist — tick them off in commit messages or PR description.
 4. When the feature ships, move the card to **Done**, mark the row above ✅ Shipped, and prune steps from this page (keep the headline + 1-line summary so the history is readable).

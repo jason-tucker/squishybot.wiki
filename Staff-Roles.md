@@ -39,9 +39,9 @@ A nested panel under `/sudo → Settings`. For every slot, the panel shows one s
 
 ## Staff request flow
 
-The "Request Staff Role" button lives on `/help` (and on the **Staff Requests** section accessible from the same panel). The flow:
+The request entry point is **`/settings → Staff Role`** (the **Staff Requests** section of `/help` explains the flow and points members there). The flow:
 
-1. **`open_staff_request`** button → bot replies ephemerally with a Components V2 picker listing the 7 staff roles by label.
+1. **`/settings → Staff Role` → Request a Staff Role** (`settings:staff_role` → `open_staff_request`) → bot replies ephemerally with a Components V2 picker listing the 7 staff roles by label.
 2. **`staff:role_pick`** string-select → bot opens a small modal `staff:request:{slug}` with two fields:
    - **Real / preferred name** (optional)
    - **Why are you requesting this role?** (optional, paragraph)

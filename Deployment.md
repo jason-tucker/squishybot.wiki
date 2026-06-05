@@ -10,6 +10,8 @@ Every push to `main` triggers GitHub Actions to:
 5. Verify container is running
 6. Send Discord webhook notification
 
+**watchtower** also runs on the VPS: the container carries the `com.centurylinklabs.watchtower.enable="true"` label, and watchtower polls the `:latest` tag (~30s) and restarts the bot when the digest changes. The SSH step above is a fast path, not the only deploy mechanism.
+
 ## Required GitHub secrets
 
 Set these in **repo → Settings → Secrets and variables → Actions**:
@@ -49,4 +51,4 @@ BOT_IMAGE=ghcr.io/jason-tucker/squishybot:sha-abc1234 docker compose up -d
 
 ## First-time VPS setup
 
-See [docs/DEPLOYMENT.md](https://github.com/jason-tucker/squishybot/blob/main/docs/DEPLOYMENT.md) in the repo for the full setup guide including SSH key setup, initial DB migration, and systemd installation.
+See [docs/DEPLOYMENT.md](https://github.com/jason-tucker/squishybot/blob/main/docs/DEPLOYMENT.md) in the repo for the full setup guide: SSH key setup, CI secrets, schema push, rollback, and Unraid. (Deployment is Docker-only — there is no systemd service in the deploy path.)

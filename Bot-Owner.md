@@ -73,7 +73,8 @@ const ids = await getBotOwnerIds(client)
     | `feature.social_poller` | `social/poller runPoll` |
     | `feature.presence_renames` | `presenceUpdate` |
     | `feature.birthday_pings` | `birthdayScheduler runForDate` |
-    | `feature.color_roles` | reserved for #38; default OFF |
+    | `feature.auto_role_on_join` | `guildMemberAdd` auto-role apply; default OFF (#36) |
+    | `feature.color_roles` | `/color` picker; default OFF (#38) |
 2. **Force-clear caches** — One button calls `loadSettings`, `loadGames`, `loadSocialFeeds`, and `invalidateBotOwnerCache`. Equivalent to a hot reload of the cache layer without a process restart.
 3. **Orphan resource scan** — Walks `auto_channels`, `hub_channels`, `auto_thread_channels`, `games`, `archived_channels` and reports rows whose Discord channels/roles are no longer in `guild.channels.cache` / `guild.roles.cache`. Cleanup deletes rows where *every* reference is gone; partial-orphan rows (e.g. a game whose `ping_role_id` is missing but channel still exists) are left intact so they can be edited via the Games panel.
 
